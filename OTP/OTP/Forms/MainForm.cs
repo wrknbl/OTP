@@ -1,86 +1,56 @@
 using System;
 using System.Windows.Forms;
-using Autofac;
 
 namespace OTP.Forms
 {
-    public class MainForm : Form
+    public partial class MainForm : Form
     {
-        private readonly ILifetimeScope _scope;
+        private readonly Func<DoctorsListForm> _doctorsList;
+        private readonly Func<PatientsListForm> _patientsList;
+        private readonly Func<DiagnosesListForm> _diagnosesList;
+        private readonly Func<SpecializationsListForm> _specializationsList;
+        private readonly Func<AppointmentsListForm> _appointmentsList;
 
-        private MenuStrip _menuStrip = null!;
-
-        public MainForm(ILifetimeScope scope)
+        public MainForm(
+            Func<DoctorsListForm> doctorsList,
+            Func<PatientsListForm> patientsList,
+            Func<DiagnosesListForm> diagnosesList,
+            Func<SpecializationsListForm> specializationsList,
+            Func<AppointmentsListForm> appointmentsList)
+            : this()
         {
-            _scope = scope ?? throw new ArgumentNullException(nameof(scope));
-            InitializeComponents();
+            _doctorsList = doctorsList ?? throw new ArgumentNullException(nameof(doctorsList));
+            _patientsList = patientsList ?? throw new ArgumentNullException(nameof(patientsList));
+            _diagnosesList = diagnosesList ?? throw new ArgumentNullException(nameof(diagnosesList));
+            _specializationsList = specializationsList ?? throw new ArgumentNullException(nameof(specializationsList));
+            _appointmentsList = appointmentsList ?? throw new ArgumentNullException(nameof(appointmentsList));
         }
 
-        private void InitializeComponents()
+        // Только для дизайнера Visual Studio.
+        public MainForm()
         {
-            this.Text = "Поликлиника — Главное меню";
-            this.Size = new System.Drawing.Size(450, 300);
-            this.StartPosition = FormStartPosition.CenterScreen;
-
-            _menuStrip = new MenuStrip();
-
-            var menuDirectories = new ToolStripMenuItem("Справочники");
-
-            var menuDoctors = new ToolStripMenuItem("Врачи");
-            menuDoctors.Click += (s, e) => OpenForm<DoctorsListForm>();
-
-            var menuPatients = new ToolStripMenuItem("Пациенты");
-            menuPatients.Click += (s, e) => OpenForm<PatientsListForm>();
-
-            var menuDiagnoses = new ToolStripMenuItem("Диагнозы");
-            menuDiagnoses.Click += (s, e) => OpenForm<DiagnosesListForm>();
-
-            var menuSpecializations = new ToolStripMenuItem("Специализации");
-            menuSpecializations.Click += (s, e) => OpenForm<SpecializationsListForm>();
-
-            menuDirectories.DropDownItems.AddRange(new ToolStripItem[]
-            {
-                menuDoctors, menuPatients, menuDiagnoses, menuSpecializations
-            });
-
-            var menuOperations = new ToolStripMenuItem("Операции");
-
-            var menuAppointments = new ToolStripMenuItem("Приёмы");
-            menuAppointments.Click += (s, e) => OpenForm<AppointmentsListForm>();
-
-            menuOperations.DropDownItems.Add(menuAppointments);
-
-            var menuReports = new ToolStripMenuItem("Отчеты");
-
-            _menuStrip.Items.AddRange(new ToolStripItem[]
-            {
-                menuDirectories, menuOperations, menuReports
-            });
-
-            this.MainMenuStrip = _menuStrip;
-            this.Controls.Add(_menuStrip);
-
-            var label = new Label
-            {
-                Text = "Добро пожаловать в систему учёта пациентов поликлиники.\nВыберите раздел в меню сверху.",
-                AutoSize = false,
-                Dock = DockStyle.Fill,
-                TextAlign = System.Drawing.ContentAlignment.MiddleCenter,
-                Font = new System.Drawing.Font("Segoe UI", 12F)
-            };
-            this.Controls.Add(label);
+            InitializeComponent();
         }
 
-        private void OpenForm<T>() where T : Form
+        private void menuDoctors_Click(object sender, EventArgs e) => Open(_doctorsList);
+        private void menuPatients_Click(object sender, EventArgs e) => Open(_patientsList);
+        private void menuDiagnoses_Click(object sender, EventArgs e) => Open(_diagnosesList);
+        private void menuSpecializations_Click(object sender, EventArgs e) => Open(_specializationsList);
+        private void menuAppointments_Click(object sender, EventArgs e) => Open(_appointmentsList);
+
+        private void Open<T>(Func<T> factory) where T : Form
         {
+            if (factory == null) return;   // защита от клика в режиме дизайнера
+
             try
             {
-                var form = _scope.Resolve<T>();
-                form.ShowDialog();
+                using var form = factory();
+                form.ShowDialog(this);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(ex.ToString(), "Ошибка",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

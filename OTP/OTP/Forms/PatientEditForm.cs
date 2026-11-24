@@ -1,88 +1,86 @@
-﻿using OTP.Entities;
-using OTP.Repositories;
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows.Forms;
+using OTP.Entities;
+using OTP.Repositories;
 
 namespace OTP.Forms
 {
-    public class PatientEditForm : Form
+    public partial class PatientEditForm : Form
     {
         private readonly IPatientRepository _patientRepository;
         private readonly IDoctorRepository _doctorRepository;
         private Patient? _patientToEdit;
 
-        private TextBox _txtFullName;
-        private TextBox _txtPhone;
-        private ComboBox _cmbDoctor;
-
-        public PatientEditForm(IPatientRepository patientRepository, IDoctorRepository doctorRepository)
+        public PatientEditForm(
+            IPatientRepository patientRepository,
+            IDoctorRepository doctorRepository)
+            : this()
         {
             _patientRepository = patientRepository ?? throw new ArgumentNullException(nameof(patientRepository));
             _doctorRepository = doctorRepository ?? throw new ArgumentNullException(nameof(doctorRepository));
-            InitializeComponents();
-            LoadDoctors();
         }
 
-        private void InitializeComponents()
+        // Только для дизайнера Visual Studio.
+        public PatientEditForm()
         {
-            Text = "Добавление пациента";
-            Size = new Size(400, 250);
-            StartPosition = FormStartPosition.CenterParent;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
+            InitializeComponent();
+        }
 
-            var lblFullName = new Label { Text = "ФИО:", Left = 20, Top = 20, Width = 100 };
-            _txtFullName = new TextBox { Left = 130, Top = 20, Width = 230 };
-
-            var lblPhone = new Label { Text = "Телефон:", Left = 20, Top = 60, Width = 100 };
-            _txtPhone = new TextBox { Left = 130, Top = 60, Width = 230 };
-
-            var lblDoctor = new Label { Text = "Участковый врач:", Left = 20, Top = 100, Width = 100 };
-            _cmbDoctor = new ComboBox { Left = 130, Top = 100, Width = 230, DropDownStyle = ComboBoxStyle.DropDownList };
-
-            var btnSave = new Button { Text = "Сохранить", Left = 180, Top = 150, Width = 90, Height = 30 };
-            btnSave.Click += BtnSave_Click;
-            var btnCancel = new Button { Text = "Отмена", Left = 280, Top = 150, Width = 90, Height = 30 };
-            btnCancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
-
-            Controls.AddRange(new Control[] { lblFullName, _txtFullName, lblPhone, _txtPhone, lblDoctor, _cmbDoctor, btnSave, btnCancel });
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            LoadDoctors();
         }
 
         private void LoadDoctors()
         {
-            _cmbDoctor.DataSource = _doctorRepository.ReadDoctors().ToList();
-            _cmbDoctor.DisplayMember = nameof(Doctor.FullName);
-            _cmbDoctor.ValueMember = nameof(Doctor.Id);
+            cmbDoctor.DataSource = _doctorRepository.ReadDoctors().ToList();
+            cmbDoctor.DisplayMember = nameof(Doctor.FullName);
+            cmbDoctor.ValueMember = nameof(Doctor.Id);
+
+            // ВАЖНО: применяем выбранного врача ТОЛЬКО после загрузки DataSource,
+            // иначе SelectedValue сбросится в null.
+            if (_patientToEdit != null)
+                cmbDoctor.SelectedValue = _patientToEdit.DoctorId;
         }
 
         public void InitializeForEdit(Patient patient)
         {
+            if (patient == null) throw new ArgumentNullException(nameof(patient));
+
             _patientToEdit = patient;
-            _txtFullName.Text = patient.FullName;
-            _txtPhone.Text = patient.Phone;
-            _cmbDoctor.SelectedValue = patient.DoctorId;
+            txtFullName.Text = patient.FullName;
+            txtPhone.Text = patient.Phone;
+            // SelectedValue ставим в LoadDoctors(), здесь combo ещё пустой.
             Text = "Редактирование пациента";
         }
 
-        private void BtnSave_Click(object sender, EventArgs e)
+        private void btnSave_Click(object sender, EventArgs e)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(_txtFullName.Text)) throw new ArgumentException("Введите ФИО.");
-                if (_cmbDoctor.SelectedValue == null) throw new ArgumentException("Выберите врача.");
+                if (string.IsNullOrWhiteSpace(txtFullName.Text))
+                    throw new ArgumentException("Введите ФИО.");
+                if (cmbDoctor.SelectedValue == null)
+                    throw new ArgumentException("Выберите врача.");
 
-                int doctorId = (int)_cmbDoctor.SelectedValue;
+                int doctorId = (int)cmbDoctor.SelectedValue;
+                string fullName = txtFullName.Text.Trim();
+                string phone = txtPhone.Text.Trim();
 
                 if (_patientToEdit == null)
-                    _patientRepository.CreatePatient(Patient.CreateEntity(0, _txtFullName.Text, _txtPhone.Text, doctorId));
+                    _patientRepository.CreatePatient(Patient.CreateEntity(0, fullName, phone, doctorId));
                 else
-                    _patientRepository.UpdatePatient(Patient.CreateEntity(_patientToEdit.Id, _txtFullName.Text, _txtPhone.Text, doctorId));
+                    _patientRepository.UpdatePatient(Patient.CreateEntity(_patientToEdit.Id, fullName, phone, doctorId));
 
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

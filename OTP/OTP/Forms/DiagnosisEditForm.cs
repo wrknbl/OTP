@@ -1,49 +1,57 @@
-﻿using OTP.Entities;
-using OTP.Repositories;
-using System;
+﻿using System;
 using System.Windows.Forms;
+using OTP.Entities;
+using OTP.Repositories;
 
 namespace OTP.Forms
 {
-    public class DiagnosisEditForm : Form
+    public partial class DiagnosisEditForm : Form
     {
         private readonly IDiagnosisRepository _repository;
         private Diagnosis? _toEdit;
-        private TextBox _txtName;
 
         public DiagnosisEditForm(IDiagnosisRepository repository)
+            : this()
         {
-            _repository = repository;
-            Text = "Диагноз";
-            Size = new Size(350, 150);
-            StartPosition = FormStartPosition.CenterParent;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        }
 
-            var lbl = new Label { Text = "Название:", Left = 20, Top = 20, Width = 80 };
-            _txtName = new TextBox { Left = 100, Top = 20, Width = 200 };
-            var btnSave = new Button { Text = "Сохранить", Left = 100, Top = 60, Width = 90, Height = 30 };
-            btnSave.Click += BtnSave_Click;
-            var btnCancel = new Button { Text = "Отмена", Left = 210, Top = 60, Width = 90, Height = 30 };
-            btnCancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
-
-            Controls.AddRange(new Control[] { lbl, _txtName, btnSave, btnCancel });
+        // Только для дизайнера Visual Studio.
+        public DiagnosisEditForm()
+        {
+            InitializeComponent();
         }
 
         public void InitializeForEdit(Diagnosis item)
         {
-            _toEdit = item; _txtName.Text = item.Name; Text = "Редактирование";
+            if (item == null) throw new ArgumentNullException(nameof(item));
+
+            _toEdit = item;
+            txtName.Text = item.Name;
+            Text = "Редактирование";
         }
 
-        private void BtnSave_Click(object sender, EventArgs e)
+        private void btnSave_Click(object sender, EventArgs e)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(_txtName.Text)) throw new ArgumentException("Введите название.");
-                if (_toEdit == null) _repository.CreateDiagnosis(Diagnosis.CreateEntity(0, _txtName.Text));
-                else _repository.UpdateDiagnosis(Diagnosis.CreateEntity(_toEdit.Id, _txtName.Text));
-                DialogResult = DialogResult.OK; Close();
+                if (string.IsNullOrWhiteSpace(txtName.Text))
+                    throw new ArgumentException("Введите название.");
+
+                string name = txtName.Text.Trim();
+
+                if (_toEdit == null)
+                    _repository.CreateDiagnosis(Diagnosis.CreateEntity(0, name));
+                else
+                    _repository.UpdateDiagnosis(Diagnosis.CreateEntity(_toEdit.Id, name));
+
+                DialogResult = DialogResult.OK;
+                Close();
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }
