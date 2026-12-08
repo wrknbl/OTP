@@ -1,11 +1,20 @@
 ﻿using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace OTP.Entities
 {
+    [Table("Specializations")]
     public class Specialization
     {
+        [Key]
         public int Id { get; private set; }
-        public string Name { get; private set; } = string.Empty;
+
+        [Required]
+        [MaxLength(100)]
+        public string Name { get; private set; } = null!;
+
+        protected Specialization() { }
 
         public static Specialization CreateEntity(int id, string name)
         {

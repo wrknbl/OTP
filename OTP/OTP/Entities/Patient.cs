@@ -1,13 +1,26 @@
 ﻿using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace OTP.Entities
 {
+    [Table("Patients")]
     public class Patient
     {
+        [Key]
         public int Id { get; private set; }
-        public string FullName { get; private set; } = string.Empty;
-        public string Phone { get; private set; } = string.Empty;
-        public int DoctorId { get; private set; } 
+
+        [Required]
+        [MaxLength(150)]
+        public string FullName { get; private set; } = null!;
+
+        [MaxLength(20)]
+        public string Phone { get; private set; } = null!;
+
+        [Required]
+        public int DoctorId { get; private set; }
+
+        protected Patient() { }
 
         public static Patient CreateEntity(int id, string fullName, string phone, int doctorId)
         {
